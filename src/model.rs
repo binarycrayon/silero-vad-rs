@@ -6,6 +6,7 @@
 use crate::{Error, Result};
 use ndarray::{Array1, Array2, ArrayView1};
 use std::path::Path;
+use std::sync::Arc;
 use ort::{
     execution_providers::{TensorRTExecutionProvider, CUDAExecutionProvider},
     session::{Session, builder::GraphOptimizationLevel},
@@ -31,8 +32,9 @@ const MODEL_URL: &str = "https://models.silero.ai/models/en/en_v6_xlarge.onnx";
 /// let audio_chunk = Array1::zeros(512); // 512 samples for 16kHz
 /// let speech_prob = model.process_chunk(&audio_chunk.view(), 16000)?;
 /// ```
+#[derive(Clone)]
 pub struct SileroVAD {
-    session: Session,
+    session: Arc<Session>,
     context: Array2<f32>,
     last_sr: u32,
     last_batch_size: usize,
@@ -94,7 +96,7 @@ impl SileroVAD {
         info!("Model loaded successfully with GPU support");
 
         Ok(Self {
-            session,
+            session: Arc::new(session),
             context: Array2::zeros((1, 64)),
             last_sr: 0,
             last_batch_size: 0,
